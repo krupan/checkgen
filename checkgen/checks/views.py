@@ -134,7 +134,7 @@ def generate_check(request):
             p.drawString(5.0 * inch, check_bottom + 1.0 * inch, "Sign: ___________________")
 
             # MICR Line (Strictly at 5/8" from bottom of check)
-            micr_string = f"T{data['routing_number']}T  {data['account_number']}U  {data['check_number']}"
+            micr_string = f"C{data['check_number']}C  A{data['routing_number']}A  {data['account_number']}C"
             p.setFont("MICR", 14)
             p.drawString(1.0 * inch, check_bottom + 0.625 * inch, micr_string)
 
