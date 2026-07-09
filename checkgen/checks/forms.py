@@ -22,6 +22,7 @@ class CheckForm(forms.Form):
     bank_city_state_zip = forms.CharField(label="Bank City, State, Zip", max_length=100, required=False)
 
     # Check Details
+    check_date = forms.DateField(label="Date", widget=forms.DateInput(attrs={'type': 'date'}))
     payment_amount = forms.DecimalField(label="Payment Amount", max_digits=10, decimal_places=2)
     routing_number = forms.CharField(label="Routing Number", max_length=9)
     account_number = forms.CharField(label="Account Number", max_length=20)

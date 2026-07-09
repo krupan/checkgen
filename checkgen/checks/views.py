@@ -41,7 +41,6 @@ def generate_check(request):
     if request.method == 'POST':
         form = CheckForm(request.POST)
         if form.is_valid():
-            # Create the HttpResponse object with the appropriate PDF headers.
             response = HttpResponse(content_type='application/pdf')
             response['Content-Disposition'] = 'inline; filename="check.pdf"'
 
@@ -89,10 +88,13 @@ def generate_check(request):
             p.drawString(7.0 * inch, height - 0.5 * inch, data['check_number'])
 
             # --- Middle Section: Payee, Amounts, and Date ---
-            
-            # Date Line
+
+            # Format the date to MM/DD/YYYY
+            formatted_date = data['check_date'].strftime("%m/%d/%Y")
+
             p.setFont("Helvetica", 10)
-            p.drawString(6.0 * inch, height - 0.8 * inch, "Date: ___________________")
+            p.drawString(6.0 * inch, height - 0.8 * inch, f"Date:  {formatted_date}")
+            p.line(6.35 * inch, height - 0.82 * inch, 8.0 * inch, height - 0.82 * inch)
 
             # Pay To The Order Of Line
             p.drawString(0.5 * inch, height - 1.3 * inch, f"Pay to the Order of:  {data['payee_name']}")
@@ -126,8 +128,6 @@ def generate_check(request):
                     y_offset -= 0.15 * inch
 
             # --- Bottom Section: Memo, Signature, and MICR ---
-
-            # Memo and Signature lines (Moved up to check_bottom + 1.0 inch)
             # This provides roughly 3/8" of clear space between these baselines and the MICR characters
             p.setFont("Helvetica", 10)
             p.drawString(0.5 * inch, check_bottom + 1.0 * inch, "Memo: ___________________")
