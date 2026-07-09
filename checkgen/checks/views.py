@@ -84,26 +84,33 @@ def generate_check(request):
                     y_offset -= 0.15 * inch
 
             # Top Right: Check Number
-            p.setFont("Helvetica-Bold", 12)
-            p.drawString(7.0 * inch, height - 0.5 * inch, data['check_number'])
+            p.setFont("Helvetica-Bold", 10)
+            p.drawRightString(8.0 * inch, height - 0.5 * inch, data['check_number'])
 
             # --- Middle Section: Payee, Amounts, and Date ---
 
             # Format the date to MM/DD/YYYY
             formatted_date = data['check_date'].strftime("%m/%d/%Y")
 
+            p.setFont("Helvetica-Bold", 10)
+            p.drawRightString(7.0 * inch, height - 0.8 * inch, "DATE")
             p.setFont("Helvetica", 10)
-            p.drawString(6.0 * inch, height - 0.8 * inch, f"Date:  {formatted_date}")
-            p.line(6.35 * inch, height - 0.82 * inch, 8.0 * inch, height - 0.82 * inch)
+            p.drawRightString(7.9 * inch, height - 0.8 * inch, f"{formatted_date}")
+            p.line(7.1 * inch, height - 0.82 * inch, 8.0 * inch, height - 0.82 * inch)
 
             # Pay To The Order Of Line
-            p.drawString(0.5 * inch, height - 1.3 * inch, f"Pay to the Order of:  {data['payee_name']}")
-            p.line(1.7 * inch, height - 1.32 * inch, 6.8 * inch, height - 1.32 * inch)
+            p.setFont("Helvetica-Bold", 5)
+            p.drawString(0.5 * inch, height - 1.3 * inch, "PAY TO THE ORDER OF  ")
+            p.setFont("Helvetica", 10)
+            p.drawString(1.5 * inch, height - 1.3 * inch, f"{data['payee_name']}")
+            p.line(1.4 * inch, height - 1.32 * inch, 6.8 * inch, height - 1.32 * inch)
 
             # Amount Box and Value
-            p.drawString(7.0 * inch, height - 1.3 * inch, "$")
-            p.rect(7.15 * inch, height - 1.4 * inch, 1.0 * inch, 0.3 * inch)
-            p.drawString(7.25 * inch, height - 1.3 * inch, f"{data['payment_amount']:.2f}")
+            p.setFont("Helvetica-Bold", 10)
+            p.drawRightString(6.95 * inch, height - 1.3 * inch, "$")
+            p.setFont("Helvetica", 10)
+            p.rect(7.0 * inch, height - 1.4 * inch, 1.0 * inch, 0.3 * inch)
+            p.drawString(7.1 * inch, height - 1.3 * inch, f"{data['payment_amount']:.2f}")
 
             # Calculate Text Amount
             amount_dollars = int(data['payment_amount'])
@@ -116,27 +123,36 @@ def generate_check(request):
             p.setFont("Helvetica", 10)
             p.drawString(0.9 * inch, height - 1.7 * inch, spelled_out_amount)
             p.line(0.85 * inch, height - 1.72 * inch, 7.3 * inch, height - 1.72 * inch)
-            p.drawString(7.4 * inch, height - 1.7 * inch, "Dollars")
+            p.setFont("Helvetica-Bold", 10)
+            p.drawRightString(8.0 * inch, height - 1.7 * inch, "DOLLARS")
+            p.setFont("Helvetica", 10)
 
             # Payee Address Block
-            p.setFont("Helvetica", 10)
-            p.drawString(0.5 * inch, height - 2.0 * inch, data['payee_name'])
+            p.setFont("Helvetica-Bold", 9)
+            p.drawString(1.0 * inch, height - 2.0 * inch, data['payee_name'])
+            p.setFont("Helvetica", 8)
             y_offset = height - 2.15 * inch
             for field in ['payee_address_1', 'payee_address_2', 'payee_city_state_zip']:
                 if data[field]:
-                    p.drawString(0.5 * inch, y_offset, data[field])
+                    p.drawString(1.0 * inch, y_offset, data[field])
                     y_offset -= 0.15 * inch
 
             # --- Bottom Section: Memo, Signature, and MICR ---
             # This provides roughly 3/8" of clear space between these baselines and the MICR characters
+            p.setFont("Helvetica-Bold", 10)
+            p.drawString(0.5 * inch, check_bottom + 0.8 * inch, "MEMO")
+            # memo line
+            p.line(1.0 * inch, check_bottom + 0.8 * inch, 3.0 * inch, check_bottom + 0.8 * inch)
+            # signature line
+            p.line(4.0 * inch, check_bottom + 0.8 * inch, 8.0 * inch, check_bottom + 0.8 * inch)
+            p.setFont("Helvetica", 8)
+            p.drawString(5.5 * inch, check_bottom + 0.6 * inch, "AUTHORIZED SIGNATURE")
             p.setFont("Helvetica", 10)
-            p.drawString(0.5 * inch, check_bottom + 1.0 * inch, "Memo: ___________________")
-            p.drawString(5.0 * inch, check_bottom + 1.0 * inch, "Sign: ___________________")
 
             # MICR Line (Strictly at 5/8" from bottom of check)
-            micr_string = f"C{data['check_number']}C  A{data['routing_number']}A  {data['account_number']}C"
+            micr_string = f"A{data['routing_number']}A  {data['account_number']}C   {data['check_number']}"
             p.setFont("MICR", 14)
-            p.drawString(1.0 * inch, check_bottom + 0.625 * inch, micr_string)
+            p.drawString(2.3 * inch, check_bottom + 0.2 * inch, micr_string)
 
             p.showPage()
             p.save()
