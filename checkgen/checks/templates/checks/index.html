@@ -16,7 +16,7 @@
     <h1>Check Generator</h1>
     <p>Fill out the details below to generate a printable PDF check.</p>
     
-    <form method="post" action="">
+    <form method="post" action="" target="_blank">
         {% csrf_token %}
         
         {% for field in form %}

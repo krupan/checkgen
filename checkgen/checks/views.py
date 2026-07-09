@@ -13,6 +13,30 @@ from reportlab.pdfgen import canvas
 from .forms import CheckForm
 
 
+def number_to_words(num):
+    """Simple helper to convert integer amounts to English words."""
+    ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+            "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]
+    tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
+
+    def words_below_1000(n):
+        if n == 0: return ""
+        elif n < 20: return ones[n]
+        elif n < 100: return tens[n // 10] + (" " + ones[n % 10] if n % 10 != 0 else "")
+        else: return ones[n // 100] + " Hundred" + (" " + words_below_1000(n % 100) if n % 100 != 0 else "")
+
+    if num == 0: return "Zero"
+
+    result = ""
+    if num >= 1000000:
+        result += words_below_1000(num // 1000000) + " Million "
+        num %= 1000000
+    if num >= 1000:
+        result += words_below_1000(num // 1000) + " Thousand "
+        num %= 1000
+    result += words_below_1000(num)
+    return result.strip()
+
 def generate_check(request):
     if request.method == 'POST':
         form = CheckForm(request.POST)
@@ -73,19 +97,26 @@ def generate_check(request):
             # Pay To The Order Of Line
             p.drawString(0.5 * inch, height - 1.3 * inch, f"Pay to the Order of:  {data['payee_name']}")
             p.line(1.7 * inch, height - 1.32 * inch, 6.8 * inch, height - 1.32 * inch)
-            
-            # Amount Box
-            p.drawString(7.0 * inch, height - 1.3 * inch, "$ _________")
-            p.rect(7.1 * inch, height - 1.4 * inch, 1.0 * inch, 0.3 * inch)
 
-            # Amount Spelled Out Line with "PAY"
+            # Amount Box and Value
+            p.drawString(7.0 * inch, height - 1.3 * inch, "$")
+            p.rect(7.15 * inch, height - 1.4 * inch, 1.0 * inch, 0.3 * inch)
+            p.drawString(7.25 * inch, height - 1.3 * inch, f"{data['payment_amount']:.2f}")
+
+            # Calculate Text Amount
+            amount_dollars = int(data['payment_amount'])
+            amount_cents = int(round((data['payment_amount'] - amount_dollars) * 100))
+            spelled_out_amount = f"{number_to_words(amount_dollars)} and {amount_cents:02d}/100"
+
+            # Amount Spelled Out Line
             p.setFont("Helvetica-Bold", 10)
             p.drawString(0.5 * inch, height - 1.7 * inch, "PAY")
-            p.line(0.85 * inch, height - 1.7 * inch, 7.3 * inch, height - 1.7 * inch)
             p.setFont("Helvetica", 10)
+            p.drawString(0.9 * inch, height - 1.7 * inch, spelled_out_amount)
+            p.line(0.85 * inch, height - 1.72 * inch, 7.3 * inch, height - 1.72 * inch)
             p.drawString(7.4 * inch, height - 1.7 * inch, "Dollars")
 
-            # Payee Address Block (where bank used to be)
+            # Payee Address Block
             p.setFont("Helvetica", 10)
             p.drawString(0.5 * inch, height - 2.0 * inch, data['payee_name'])
             y_offset = height - 2.15 * inch
@@ -95,21 +126,18 @@ def generate_check(request):
                     y_offset -= 0.15 * inch
 
             # --- Bottom Section: Memo, Signature, and MICR ---
-            
-            # Memo and Signature lines
-            p.setFont("Helvetica", 10)
-            p.drawString(0.5 * inch, height - 2.7 * inch, "Memo: ___________________")
-            p.drawString(5.0 * inch, height - 2.7 * inch, "Sign: ___________________")
 
-            # MICR Line
-            # Using standard MICR mappings for this font: T = Transit (⑆), U = On-Us (⑈)
+            # Memo and Signature lines (Moved up to check_bottom + 1.0 inch)
+            # This provides roughly 3/8" of clear space between these baselines and the MICR characters
+            p.setFont("Helvetica", 10)
+            p.drawString(0.5 * inch, check_bottom + 1.0 * inch, "Memo: ___________________")
+            p.drawString(5.0 * inch, check_bottom + 1.0 * inch, "Sign: ___________________")
+
+            # MICR Line (Strictly at 5/8" from bottom of check)
             micr_string = f"T{data['routing_number']}T  {data['account_number']}U  {data['check_number']}"
-            
             p.setFont("MICR", 14)
-            # MICR line must be placed exactly at the bottom. Industry standard is 5/8" from bottom.
             p.drawString(1.0 * inch, check_bottom + 0.625 * inch, micr_string)
 
-            # Close the PDF object cleanly, and we're done.
             p.showPage()
             p.save()
             return response
@@ -117,4 +145,3 @@ def generate_check(request):
         form = CheckForm()
 
     return render(request, 'checks/index.html', {'form': form})
-
